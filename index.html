@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1115">
+<title>Daily Site Log</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --surface-2: #20242e;
+    --border: #2b303b;
+    --text: #e6e8ec;
+    --muted: #8a909c;
+    --accent: #ffb020;
+    --accent-dim: #3a2e14;
+    --danger: #ff5c5c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 48px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(15,17,21,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  header p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+  form label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 14px 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  form label:first-child { margin-top: 0; }
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    padding: 12px 13px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 5px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  button.submit {
+    width: 100%;
+    margin-top: 20px;
+    background: var(--accent);
+    color: #1a1304;
+    border: none;
+    border-radius: 11px;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 14px;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.05s;
+  }
+  button.submit:hover { filter: brightness(1.07); }
+  button.submit:active { transform: translateY(1px); }
+  button.cancel {
+    width: 100%;
+    margin-top: 10px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 11px;
+    cursor: pointer;
+  }
+  button.cancel:hover { color: var(--text); border-color: #3a414f; }
+  .edit-banner {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-dim);
+    border: 1px solid #4a3a16;
+    color: var(--accent);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  body.is-editing .edit-banner { display: flex; }
+  body.is-editing #cancelEdit { display: block; }
+  #cancelEdit { display: none; }
+
+  .weekly {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: linear-gradient(135deg, var(--accent-dim), var(--surface));
+    border: 1px solid #4a3a16;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+  .weekly .wk-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 650; }
+  .weekly .wk-range { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .weekly .wk-value { font-size: 30px; font-weight: 750; line-height: 1; }
+  .weekly .wk-unit { font-size: 13px; color: var(--muted); display: block; text-align: right; margin-top: 4px; }
+
+  .timeline-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 4px 2px 14px;
+  }
+  .timeline-head h2 { font-size: 15px; margin: 0; letter-spacing: 0.3px; }
+  .timeline-head span { font-size: 13px; color: var(--muted); }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 36px 16px;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    font-size: 14px;
+  }
+
+  .log {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 16px 16px 20px;
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .log:hover { border-color: #3a414f; }
+  .log.editing { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+  .log .log-total {
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight: 650;
+    margin-top: 10px;
+  }
+  .log .tap-hint { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .log::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px; bottom: 14px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .log-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .log-date { font-weight: 650; font-size: 15px; }
+  .log-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .log-del {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    font-size: 12px;
+    padding: 5px 9px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .log-del:hover { color: var(--danger); border-color: var(--danger); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px;
+    padding: 4px 11px;
+    color: var(--text);
+  }
+  .chip b { color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .log-notes {
+    font-size: 14px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--surface-2);
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot"></span>Daily Site Log</h1>
+  <p>Record conditions and crew hours on site. Saved on this device.</p>
+</header>
+
+<main>
+  <div class="weekly">
+    <div>
+      <div class="wk-label">This week</div>
+      <div class="wk-range" id="wkRange"></div>
+    </div>
+    <div>
+      <div class="wk-value" id="wkValue">0</div>
+      <span class="wk-unit">total hours</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="edit-banner">✎ Editing entry — changes replace the original.</div>
+    <form id="logForm">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" required>
+
+      <div class="row">
+        <div>
+          <label for="weather">Weather</label>
+          <select id="weather" name="weather">
+            <option value="Clear">Clear</option>
+            <option value="Cloudy">Cloudy</option>
+            <option value="Rain">Rain</option>
+            <option value="Snow">Snow</option>
+            <option value="Wind">Wind</option>
+            <option value="Fog">Fog</option>
+            <option value="Hot">Hot</option>
+            <option value="Cold">Cold</option>
+          </select>
+        </div>
+        <div>
+          <label for="temp">Temp (°)</label>
+          <input type="number" id="temp" name="temp" placeholder="e.g. 54" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="crew">Crew size</label>
+          <input type="number" id="crew" name="crew" placeholder="e.g. 8" min="0" inputmode="numeric">
+        </div>
+        <div>
+          <label for="hours">Hrs / worker</label>
+          <input type="number" id="hours" name="hours" placeholder="e.g. 8" min="0" step="0.5" inputmode="decimal">
+        </div>
+      </div>
+
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" placeholder="Work completed, deliveries, delays, safety, visitors…"></textarea>
+      <div class="hint">Everything stays in this browser — nothing is uploaded.</div>
+
+      <button type="submit" class="submit" id="submitBtn">Save log entry</button>
+      <button type="button" class="cancel" id="cancelEdit">Cancel edit</button>
+    </form>
+  </div>
+
+  <div class="timeline-head">
+    <h2>TIMELINE</h2>
+    <span id="count"></span>
+  </div>
+  <div id="timeline"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "dailySiteLogs.v1";
+
+  var form = document.getElementById("logForm");
+  var dateInput = document.getElementById("date");
+  var timeline = document.getElementById("timeline");
+  var countEl = document.getElementById("count");
+  var submitBtn = document.getElementById("submitBtn");
+  var cancelBtn = document.getElementById("cancelEdit");
+  var wkValue = document.getElementById("wkValue");
+  var wkRange = document.getElementById("wkRange");
+
+  var editingId = null;
+
+  function todayISO() {
+    var d = new Date();
+    var off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function save(logs) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function fmtDate(iso) {
+    var parts = String(iso).split("-");
+    if (parts.length !== 3) return iso;
+    var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString(undefined, {
+      weekday: "short", year: "numeric", month: "short", day: "numeric"
+    });
+  }
+
+  // Total man-hours = crew size × hours per worker.
+  // Falls back to the hours figure alone when crew size isn't given.
+  function totalHours(log) {
+    var hours = parseFloat(log.hours);
+    if (isNaN(hours)) return null;
+    var crew = parseFloat(log.crew);
+    if (isNaN(crew) || crew <= 0) return hours;
+    return crew * hours;
+  }
+
+  function fmtHours(n) {
+    if (n == null) return null;
+    return (Math.round(n * 100) / 100).toLocaleString() + " hrs";
+  }
+
+  function parseLocalDate(iso) {
+    var p = String(iso).split("-");
+    if (p.length !== 3) return null;
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return isNaN(d) ? null : d;
+  }
+
+  // Monday-start week containing the given date.
+  function weekStart(d) {
+    var s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = (s.getDay() + 6) % 7;
+    s.setDate(s.getDate() - diff);
+    return s;
+  }
+
+  function fmtShort(d) {
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function renderWeekly(logs) {
+    var start = weekStart(new Date());
+    var end = new Date(start);
+    end.setDate(end.getDate() + 7);
+
+    var total = 0;
+    logs.forEach(function (log) {
+      var d = parseLocalDate(log.date);
+      if (!d || d < start || d >= end) return;
+      var t = totalHours(log);
+      if (t != null) total += t;
+    });
+
+    wkValue.textContent = (Math.round(total * 100) / 100).toLocaleString();
+    var lastDay = new Date(end);
+    lastDay.setDate(lastDay.getDate() - 1);
+    wkRange.textContent = fmtShort(start) + " – " + fmtShort(lastDay);
+  }
+
+  function fmtSaved(ts) {
+    var d = new Date(ts);
+    if (isNaN(d)) return "";
+    return "logged " + d.toLocaleString(undefined, {
+      month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    });
+  }
+
+  function render() {
+    var logs = load();
+    logs.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+    renderWeekly(logs);
+
+    countEl.textContent = logs.length
+      ? logs.length + (logs.length === 1 ? " entry" : " entries")
+      : "";
+
+    if (!logs.length) {
+      timeline.innerHTML = '<div class="empty">No entries yet. Your first log will appear here.</div>';
+      return;
+    }
+
+    var html = "";
+    logs.forEach(function (log) {
+      var chips = "";
+      if (log.weather) {
+        var w = esc(log.weather);
+        if (log.temp !== "" && log.temp != null) w += " · " + esc(log.temp) + "°";
+        chips += '<span class="chip"><b>Weather</b>' + w + "</span>";
+      }
+      if (log.crew !== "" && log.crew != null) {
+        chips += '<span class="chip"><b>Crew</b>' + esc(log.crew) + "</span>";
+      }
+      if (log.hours !== "" && log.hours != null) {
+        chips += '<span class="chip"><b>Hrs/worker</b>' + esc(log.hours) + "</span>";
+      }
+
+      var total = fmtHours(totalHours(log));
+      var saved = fmtSaved(log.createdAt);
+      if (log.updatedAt) saved += " · edited";
+
+      html +=
+        '<div class="log' + (String(log.id) === String(editingId) ? " editing" : "") +
+          '" data-id="' + esc(log.id) + '">' +
+          '<div class="log-top">' +
+            '<div>' +
+              '<div class="log-date">' + esc(fmtDate(log.date)) + "</div>" +
+              '<div class="log-sub">' + esc(saved) + "</div>" +
+            "</div>" +
+            '<button class="log-del" data-id="' + esc(log.id) + '">Delete</button>' +
+          "</div>" +
+          (chips ? '<div class="chips">' + chips + "</div>" : "") +
+          (total ? '<div class="log-total">Total: ' + esc(total) + "</div>" : "") +
+          (log.notes ? '<div class="log-notes">' + esc(log.notes) + "</div>" : "") +
+          '<div class="tap-hint">Tap to edit</div>' +
+        "</div>";
+    });
+    timeline.innerHTML = html;
+  }
+
+  function fields() {
+    return {
+      date: dateInput.value || todayISO(),
+      weather: document.getElementById("weather").value,
+      temp: document.getElementById("temp").value.trim(),
+      crew: document.getElementById("crew").value.trim(),
+      hours: document.getElementById("hours").value.trim(),
+      notes: document.getElementById("notes").value.trim()
+    };
+  }
+
+  function startEdit(log) {
+    editingId = log.id;
+    dateInput.value = log.date || todayISO();
+    document.getElementById("weather").value = log.weather || "Clear";
+    document.getElementById("temp").value = log.temp || "";
+    document.getElementById("crew").value = log.crew || "";
+    document.getElementById("hours").value = log.hours || "";
+    document.getElementById("notes").value = log.notes || "";
+    document.body.classList.add("is-editing");
+    submitBtn.textContent = "Update log entry";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function endEdit() {
+    editingId = null;
+    form.reset();
+    dateInput.value = todayISO();
+    document.body.classList.remove("is-editing");
+    submitBtn.textContent = "Save log entry";
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var logs = load();
+    var data = fields();
+
+    if (editingId) {
+      logs = logs.map(function (l) {
+        if (String(l.id) !== String(editingId)) return l;
+        return Object.assign({}, l, data, { updatedAt: Date.now() });
+      });
+    } else {
+      data.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      data.createdAt = Date.now();
+      logs.push(data);
+    }
+
+    save(logs);
+    endEdit();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  cancelBtn.addEventListener("click", function () {
+    endEdit();
+    render();
+  });
+
+  timeline.addEventListener("click", function (e) {
+    var delBtn = e.target.closest(".log-del");
+    if (delBtn) {
+      if (!confirm("Delete this log entry?")) return;
+      var delId = delBtn.getAttribute("data-id");
+      if (String(delId) === String(editingId)) endEdit();
+      save(load().filter(function (l) { return String(l.id) !== delId; }));
+      render();
+      return;
+    }
+
+    var card = e.target.closest(".log");
+    if (!card) return;
+    var id = card.getAttribute("data-id");
+    var log = load().filter(function (l) { return String(l.id) === id; })[0];
+    if (log) startEdit(log);
+  });
+
+  dateInput.value = todayISO();
+  render();
+})();
+</script>
+</body>
+</html>
